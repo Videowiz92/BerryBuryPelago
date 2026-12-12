@@ -1,0 +1,8 @@
+# Only the apworld source and the license are part of this repository.
+/*
+!/.gitignore
+!/LICENSE
+!/berry_bury_berry/
+
+**/__pycache__/
+*.pyc
