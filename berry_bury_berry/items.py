@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from BaseClasses import Item, ItemClassification
 
 from .data import (
-    BELLADONNA_TIER, BUDDY_TIER_UPGRADES, FAST_COOLDOWN_MULTIPLIERS, FILLER_NAMES, GAME_NAME, HOLE_LEVELS, SHOP_LOCATION_NAMES,
+    BELLADONNA_TIER, BUDDY_TIER_UPGRADES, FALLBACK_FILLER, FAST_COOLDOWN_MULTIPLIERS, FILLER_NAMES, GAME_NAME, HOLE_LEVELS, SHOP_LOCATION_NAMES,
     SHOP_UPGRADES,
     TRAP_NAMES,
 )
@@ -81,21 +81,6 @@ DEFAULT_ITEM_CLASSIFICATIONS.update({
     **{name: T for name in TRAP_NAMES},
 })
 
-# Relative weights. Bigger Star Orbs and Golden Touch are rarer. Tune by playtesting.
-FILLER_WEIGHTS = {
-    "Coin Bundle": 30,
-    "Star Orb (1)": 12,
-    "Star Orb (5)": 8,
-    "Star Orb (25)": 4,
-    "Star Orb (100)": 1,
-    "Berry Shower": 8,
-    "Golden Touch": 3,
-    "Fuel Refill": 8,
-    "Daylight Bonus": 8,
-}
-assert set(FILLER_WEIGHTS) == set(FILLER_NAMES)
-
-
 def useless_filler_names(world: BerryBuryBerryWorld) -> set[str]:
     """Filler and traps that would do nothing with this player's options, so they never get rolled."""
     options = world.options
@@ -124,14 +109,17 @@ def create_item_with_correct_classification(world: BerryBuryBerryWorld, name: st
     return BerryBuryBerryItem(name, classification, ITEM_NAME_TO_ID[name], world.player)
 
 
-def get_random_filler_item_name(world: BerryBuryBerryWorld) -> str:
+def get_random_filler_item_name(world: BerryBuryBerryWorld, exclude: tuple[str, ...] = ()) -> str:
     options = world.options
-    useless = useless_filler_names(world)
+    useless = useless_filler_names(world) | set(exclude)
     trap_weights = {name: options.trap_weights.get(name, 0) for name in TRAP_NAMES if name not in useless}
-    filler_weights = {name: w for name, w in FILLER_WEIGHTS.items() if name not in useless}
+    filler_weights = {name: options.filler_weights.get(name, 0) for name in FILLER_NAMES if name not in useless}
+    filler_weights = {name: w for name, w in filler_weights.items() if w > 0}
     # Always use world.random so the same seed generates the same game.
     if sum(trap_weights.values()) > 0 and world.random.randint(0, 99) < options.trap_chance:
         return world.random.choices(list(trap_weights), weights=list(trap_weights.values()))[0]
+    if not filler_weights:
+        return FALLBACK_FILLER
     return world.random.choices(list(filler_weights), weights=list(filler_weights.values()))[0]
 
 
@@ -189,8 +177,7 @@ def create_all_items(world: BerryBuryBerryWorld) -> None:
             if room > 0:
                 room -= 1
             else:
-                while filler[i] == "Fuel Refill":
-                    filler[i] = world.get_filler_item_name()
+                filler[i] = get_random_filler_item_name(world, exclude=("Fuel Refill",))
     itempool += [world.create_item(name) for name in filler]
 
     world.multiworld.itempool += itempool

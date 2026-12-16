@@ -9,7 +9,7 @@ import unittest
 
 from BaseClasses import CollectionState, ItemClassification
 
-from ..data import BUDDY_TIER_UPGRADES, HOLE_LEVELS, VANILLA_MAX_BUDDIES
+from ..data import BUDDY_TIER_UPGRADES, FILLER_NAMES, HOLE_LEVELS, VANILLA_MAX_BUDDIES
 from ..locations import PROP_LOCATION_NAMES
 from ..prop_data import PROPS
 from ..options import RewindCheckCount
@@ -463,6 +463,32 @@ class TestFillerNoUselessItems(BerryBuryBerryTestBase):
         for useless in ("Daylight Bonus", "Sundown Trap", "Fuel Refill", "Fuel Leak Trap"):
             self.assertNotIn(useless, names)
         self.assertIn("Coin Bundle", names)
+
+
+def _filler_names(test: FullTestBase) -> set[str]:
+    return {i.name for i in test.multiworld.itempool if i.name in FILLER_NAMES}
+
+
+class TestFillerWeightsOne(BerryBuryBerryTestBase):
+    options = {"trap_chance": 0, "filler_weights": {"Star Orb (100)": 5}}
+
+    def test_only_that_filler(self) -> None:
+        self.assertEqual(_filler_names(self), {"Star Orb (100)"})
+
+
+class TestFillerWeightsAllZero(BerryBuryBerryTestBase):
+    options = {"trap_chance": 0, "filler_weights": {name: 0 for name in FILLER_NAMES}}
+
+    def test_falls_back_to_coin_bundle(self) -> None:
+        self.assertEqual(_filler_names(self), {"Coin Bundle"})
+
+
+class TestFillerWeightsOnlyFuelRefill(BerryBuryBerryTestBase):
+    # Nearly every location is a shop slot, where your own Fuel Refill may not go: the rest must become other filler.
+    options = {"trap_chance": 0, "filler_weights": {"Fuel Refill": 1}, "shop_pages": 35, "prop_star_orbs": "no_check"}
+
+    def test_fuel_refills_capped(self) -> None:
+        self.assertEqual(_filler_names(self), {"Fuel Refill", "Coin Bundle"})
 
 
 class TestRadioCode(BerryBuryBerryTestBase):

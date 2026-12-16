@@ -143,6 +143,21 @@ FILLER_NAMES = (
     "Fuel Refill",       # +20% of the hole's fuel tank; never in your own shop slots
     "Daylight Bonus",    # +15 s to the current day
 )
+# Default filler weights (YAML filler_weights). Bigger Star Orbs and Golden Touch are rarer.
+FILLER_DEFAULT_WEIGHTS = {
+    "Coin Bundle": 30,
+    "Star Orb (1)": 12,
+    "Star Orb (5)": 8,
+    "Star Orb (25)": 4,
+    "Star Orb (100)": 1,
+    "Berry Shower": 8,
+    "Golden Touch": 3,
+    "Fuel Refill": 8,
+    "Daylight Bonus": 8,
+}
+assert set(FILLER_DEFAULT_WEIGHTS) == set(FILLER_NAMES)
+# Used when the player's weights leave no filler to pick from.
+FALLBACK_FILLER = "Coin Bundle"
 TRAP_NAMES = (
     "Growth Slowdown Trap",   # berry growth x0.5 until the day ends; 3 a day at most (x0.125), the rest wait
     "Hole Tax Trap",          # the hole takes Money equal to 50% of your best day (at most what you have)

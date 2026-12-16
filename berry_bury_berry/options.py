@@ -8,7 +8,7 @@ from Options import (
     Choice, DeathLink, DefaultOnToggle, OptionCounter, OptionGroup, OptionList, PerGameCommonOptions, Range, StartInventoryPool, Toggle,
 )
 
-from .data import TRAP_NAMES
+from .data import FILLER_DEFAULT_WEIGHTS, FILLER_NAMES, TRAP_NAMES
 
 # Player-facing options. Every option here shows up in the template YAML and on the website.
 
@@ -303,6 +303,29 @@ class NoWalls(Toggle):
     display_name = "No Walls"
 
 
+class FillerWeights(OptionCounter):
+    """
+    How likely each filler item is (the items left over once every upgrade is placed). 0 turns a filler off.
+    If every filler is 0, Coin Bundle is used.
+
+    Coin Bundle: Money equal to 10% of your best day.
+    Star Orb (1) / (5) / (25) / (100): a Star Orb of that size pops out of the hole.
+    Berry Shower: the plant grows berries 3x faster for 10 seconds.
+    Golden Touch: 30% of the normal berries on the map turn golden.
+    Fuel Refill: the hole gets back 20% of its fuel tank. Never placed in your own shop.
+    Daylight Bonus: 15 seconds of daylight are added to the day.
+
+    Filler goes off during the day while you are walking around (not at night or in a cutscene). Coin Bundles also
+    pay out in the shop.
+    """
+
+    display_name = "Filler Weights"
+    valid_keys = FILLER_NAMES
+    min = 0
+    max = 100
+    default = dict(FILLER_DEFAULT_WEIGHTS)
+
+
 class TrapChance(Range):
     """
     Percentage chance that each filler item is replaced with a trap.
@@ -329,7 +352,8 @@ class TrapWeights(OptionCounter):
     Heavy Feet: you walk slower for 30 seconds.
     Vacuum Jam: the vacuum stops working for 30 seconds.
 
-    Traps only go off during the day while you are walking around (not in the shop, at night or in a cutscene).
+    Traps go off during the day while you are walking around (not at night or in a cutscene). Hole Tax also goes off
+    in the shop.
     """
 
     display_name = "Trap Weights"
@@ -395,6 +419,7 @@ class BerryBuryBerryOptions(PerGameCommonOptions):
     infinite_hole_movement: InfiniteHoleMovement
     fast_ability_cooldowns: FastAbilityCooldowns
     no_walls: NoWalls
+    filler_weights: FillerWeights
     trap_chance: TrapChance
     trap_weights: TrapWeights
     death_link: BerryBuryBerryDeathLink
@@ -415,8 +440,8 @@ option_groups = [
     OptionGroup("New Game+ Modifiers", [InfiniteDayLength, InfiniteHoleMovement, FastAbilityCooldowns,
                                         NoWalls]),
     OptionGroup(
-        "Traps",
-        [TrapChance, TrapWeights],
+        "Filler and Traps",
+        [FillerWeights, TrapChance, TrapWeights],
     ),
     OptionGroup("Cosmetic", [BuddyNames]),
 ]
