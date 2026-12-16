@@ -25,7 +25,7 @@ Having started this project as a first-time step into making an Archipelago mod,
 
 ## Bugs and support
 
-Bugs and suggestions can be posted on the [Issues](https://github.com/Videowiz92/BerryBuryPelago/issues) page.
+Bugs and suggestions can be posted on the [Issues](https://github.com/Videowiz92/BerryBuryPelago-Mod/issues) page for the Mod.
 
 ## Credits
 
