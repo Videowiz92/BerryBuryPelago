@@ -19,7 +19,7 @@ upgrades you have received.
 - Rewinds (optional, 5 to 25 of them)
 - Every prop on the map (about 1,150), the first time you eat it. Props still come back after a Rewind, but each one
   only counts once
-- Milestones: gnomes smashed, props consumed, coins earned, stars earned, walls broken
+- Milestones: gnomes eaten, props eaten, Money banked, Star Orbs banked, walls broken
 - The 7 Black Star puzzles
 - Endings you reach that aren't your goal
 - Optional: every Berry Buddy reaching every berry tier, the 13 cassettes, the 12 golden pedestals
@@ -28,10 +28,19 @@ upgrades you have received.
 
 Every shop upgrade (Berry Buddies, Sledgehammer strength, Vacuum, Movable Hole, Berry Blitz, and so on), plus
 Progressive Hole Size (how big your hole may grow, so bigger props need more of them), Progressive Buddy Tiers,
-Progressive Berry Growth, Coin and Star Orb bundles, and optional traps.
+Progressive Berry Growth, and filler: Coin Bundle, Star Orb (1, 5, 25 or 100), Berry Shower, Golden Touch, Fuel Refill
+and Daylight Bonus. How often each filler appears can be set in your YAML (Filler Weights), and some filler can be
+replaced by traps (Trap Chance, Trap Weights).
 
 With the Star Locked shop style, every shop slot must first be unlocked with Star Orbs before you can buy it with
 Money, and Progressive Buddy Tiers upgrade all your Buddies at once (there is no Star Wand).
+
+## What else is randomized?
+
+The radio code, Picture Memory, the smoothie recipe and the Red String puzzle are shuffled for each seed (on by
+default). The clues in the game change to match.
+
+Your Berry Buddies can be named from a list in your YAML (Buddy Names).
 
 ## Tips
 
@@ -44,7 +53,8 @@ Money, and Progressive Buddy Tiers upgrade all your Buddies at once (there is no
 
 Yes (`death_link` in your YAML, off by default). Falling into the hole sends a death to everyone linked. A death you
 receive works like falling in: the day ends at once and you lose half of the money you are carrying (banked money is
-safe). A death that arrives at night or in the shop hits a few seconds into the next day.
+safe). A death that arrives at night hits at once. One that arrives in the shop hits a few seconds into the next
+day.
 
 ## What is the goal?
 

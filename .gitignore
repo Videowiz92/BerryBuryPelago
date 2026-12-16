@@ -2,6 +2,7 @@
 /*
 !/.gitignore
 !/LICENSE
+!/README.md
 !/berry_bury_berry/
 
 **/__pycache__/
