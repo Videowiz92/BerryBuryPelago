@@ -9,7 +9,7 @@ from . import economy, items, locations, regions, rules, web_world
 from . import options as berryburyberry_options  # renamed: World already has an "options" attribute
 from .data import (
     COIN_MILESTONES, FILLER_NAMES, GAME_NAME, MAX_MONEY, SHOP_LOCATION_NAMES, SHOP_PRICE_BY_LOCATION, SHOP_REGION, SMOOTHIE_SOLUTION,
-    TRAP_NAMES, coin_milestone_name, page_price, random_smoothie_recipe, rewind_price, shop_orb_cost,
+    TRAP_NAMES, VANILLA_MAX_BUDDIES, coin_milestone_name, page_price, random_smoothie_recipe, rewind_price, shop_orb_cost,
 )
 
 
@@ -37,6 +37,7 @@ class BerryBuryBerryWorld(World):
     picture_memory_seed: int = 0
     red_string_seed: int = 0          # 0 = vanilla pin layout
     smoothie_recipe: tuple[int, ...] = SMOOTHIE_SOLUTION
+    buddy_names: list[str] = []       # the Buddy Names option, shuffled when it has more than 7
     # Effective values (the options, lowered in generate_early if the logic can't afford them). Sent in slot_data.
     shop_pages: int = 1
 
@@ -88,6 +89,12 @@ class BerryBuryBerryWorld(World):
             self.picture_memory_seed = self.random.randint(1, 2**31 - 1)
             self.red_string_seed = self.random.randint(1, 2**31 - 1)
             self.smoothie_recipe = random_smoothie_recipe(self.random)
+
+        # Up to 7 names (the Buddies of a normal game) keep the player's order; a longer list is shuffled so any of
+        # its names can come up. The mod hands them out in this order to new Buddies.
+        self.buddy_names = list(self.options.buddy_names.value)
+        if len(self.buddy_names) > VANILLA_MAX_BUDDIES:
+            self.random.shuffle(self.buddy_names)
 
     def _fit_options_to_economy(self) -> None:
         """Lower the shop page count to what this player's items can pay for in logic."""
@@ -200,6 +207,7 @@ class BerryBuryBerryWorld(World):
         data["picture_memory_seed"] = self.picture_memory_seed
         data["red_string_seed"] = self.red_string_seed
         data["smoothie_recipe"] = list(self.smoothie_recipe)  # count per berry tier, Blueberry .. Pumpkin
+        data["buddy_names"] = self.buddy_names                # names for new Buddies, in order
         data["item_totals"] = self.item_totals()              # for the mod's Tab screen ("2 / 4")
         if rules.star_locked(self):
             # Star Orbs to unlock each slot: one list per page, in location order (Shop 1 IDs 1-87).

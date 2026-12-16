@@ -5,6 +5,7 @@ Run: python -m pytest worlds/berry_bury_berry/test
 """
 
 import random
+import unittest
 
 from BaseClasses import CollectionState, ItemClassification
 
@@ -682,3 +683,36 @@ class TestSmoothieRecipes(FullTestBase):
             self.assertIn(5, recipe)
             used.update(tiers)
         self.assertEqual(used, set(range(SMOOTHIE_MAX_TIER + 1)))  # every berry Blueberry..Peach shows up
+
+
+class TestBuddyNamesDefault(BerryBuryBerryTestBase):
+    def test_no_names(self) -> None:
+        self.assertEqual(self.world.fill_slot_data()["buddy_names"], [])
+
+
+class TestBuddyNamesShort(BerryBuryBerryTestBase):
+    options = {"buddy_names": ["Alice", "Bob", "Charlie"]}
+
+    def test_order_kept(self) -> None:
+        self.assertEqual(self.world.fill_slot_data()["buddy_names"], ["Alice", "Bob", "Charlie"])
+
+
+class TestBuddyNamesLong(BerryBuryBerryTestBase):
+    names = [f"Name {i}" for i in range(12)]
+    options = {"buddy_names": names}
+
+    def test_shuffled_and_complete(self) -> None:
+        sent = self.world.fill_slot_data()["buddy_names"]
+        self.assertEqual(sorted(sent), sorted(self.names))  # every name kept, none lost or repeated
+
+
+class TestBuddyNamesOption(unittest.TestCase):
+    def test_cleans_entries(self) -> None:
+        from ..options import BuddyNames
+        self.assertEqual(BuddyNames.from_any(["  Alice ", "", 42, None, "Bob"]).value, ["Alice", "42", "Bob"])
+        self.assertEqual(BuddyNames.from_any([]).value, [])
+
+    def test_rejects_long_names(self) -> None:
+        from ..options import BuddyNames
+        with self.assertRaises(ValueError):
+            BuddyNames.from_any(["x" * (BuddyNames.max_length + 1)])

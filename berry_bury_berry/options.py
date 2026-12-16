@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import random
+import typing
 from dataclasses import dataclass
 
 from Options import (
-    Choice, DeathLink, DefaultOnToggle, OptionCounter, OptionGroup, PerGameCommonOptions, Range, StartInventoryPool, Toggle,
+    Choice, DeathLink, DefaultOnToggle, OptionCounter, OptionGroup, OptionList, PerGameCommonOptions, Range, StartInventoryPool, Toggle,
 )
 
 from .data import TRAP_NAMES
@@ -348,6 +349,32 @@ class BerryBuryBerryDeathLink(DeathLink):
     """
 
 
+class BuddyNames(OptionList):
+    """
+    Names for your Berry Buddies, used before the game's own random names. Empty by default: [].
+
+    Example: ["Alice", "Bob", "Charlie"]
+
+    With 7 names or fewer, new Buddies get them in the order you wrote them; Buddies after that get the game's names.
+    With more than 7, the list is shuffled for this seed, and every new Buddy (also extra ones received with /send)
+    takes the next name until the list runs out. Names are at most 32 characters.
+    """
+
+    display_name = "Buddy Names"
+    max_length = 32
+
+    @classmethod
+    def from_any(cls, data: typing.Any) -> BuddyNames:
+        option = super().from_any(data)
+        names = [str(name).strip() for name in option.value if name is not None]
+        names = [name for name in names if name]
+        too_long = [name for name in names if len(name) > cls.max_length]
+        if too_long:
+            raise ValueError(f"Buddy Names: names can be at most {cls.max_length} characters: {too_long}")
+        option.value = names
+        return option
+
+
 @dataclass
 class BerryBuryBerryOptions(PerGameCommonOptions):
     goal: Goal
@@ -371,6 +398,7 @@ class BerryBuryBerryOptions(PerGameCommonOptions):
     trap_chance: TrapChance
     trap_weights: TrapWeights
     death_link: BerryBuryBerryDeathLink
+    buddy_names: BuddyNames
     start_inventory_from_pool: StartInventoryPool
 
 
@@ -390,6 +418,7 @@ option_groups = [
         "Traps",
         [TrapChance, TrapWeights],
     ),
+    OptionGroup("Cosmetic", [BuddyNames]),
 ]
 
 option_presets = {
