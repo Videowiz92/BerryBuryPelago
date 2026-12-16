@@ -25,7 +25,7 @@ from .data import (
 )
 from .prop_data import PROPS, Prop
 from .prop_orbs import PROP_STAR_ORBS
-from .locations import GOAL_ENDING, coin_milestones, prop_check_names
+from .locations import GOAL_ENDING, PROP_LOCATION_NAMES, coin_milestones, prop_check_names
 from .regions import entrance_name
 
 if TYPE_CHECKING:
@@ -497,20 +497,21 @@ def set_all_rules(world: BerryBuryBerryWorld) -> None:
     eat_rules: dict[tuple[int, int, int, float], Rule] = {}
     prop_checks = set(prop_check_names(world))
     for prop in PROPS:
-        if prop.name == "Taxi" or prop.name not in prop_checks:
+        location = PROP_LOCATION_NAMES[prop.name]
+        if prop.name == "Taxi" or location not in prop_checks:
             continue  # the Taxi is set below with the black star
         if prop.name.startswith("Speech Bubble - "):
             rule = hole_fits(world, prop.hole, prop.hole_with_fountain)
             if prop.name in SPEECH_BUBBLE_ITEMS:
                 rule = _and(Has(SPEECH_BUBBLE_ITEMS[prop.name]), rule)
             if not isinstance(rule, True_):
-                world.set_rule(world.get_location(prop.name), rule)
+                world.set_rule(world.get_location(location), rule)
             continue
         key = (prop.zone, prop.hole, prop.hole_with_fountain, round_distance(prop.distance))
         if key not in eat_rules:
             eat_rules[key] = _and(prop_zone_access(world, prop.zone),
                                   can_eat(world, prop.hole, prop.hole_with_fountain, prop.distance))
-        world.set_rule(world.get_location(prop.name), eat_rules[key])
+        world.set_rule(world.get_location(location), eat_rules[key])
 
     for n, hammer in [] if options.no_walls else WALL_MILESTONES:
         world.set_rule(world.get_location(wall_milestone_name(n)), Has("Progressive Sledgehammer", count=hammer))
@@ -541,8 +542,9 @@ def set_all_rules(world: BerryBuryBerryWorld) -> None:
     # The taxi drives in 75 s into the day (Taxi_SplineHandler.animationStartTime) and waits 5 s; eating it completes
     # the puzzle. Both the prop check and the black star need its rule.
     world.set_rule(world.get_location("Black Star - Taxi Puzzle"), taxi_rule(world))
-    if "Taxi" in prop_checks:
-        world.set_rule(world.get_location("Taxi"), taxi_rule(world))
+    taxi = PROP_LOCATION_NAMES["Taxi"]
+    if taxi in prop_checks:
+        world.set_rule(world.get_location(taxi), taxi_rule(world))
 
     if options.cassette_sanity:
         # Cassette 13 appears after opening the PC's Trash, which needs all 7 black stars.

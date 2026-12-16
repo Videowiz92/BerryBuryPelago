@@ -9,6 +9,7 @@ import random
 from BaseClasses import CollectionState, ItemClassification
 
 from ..data import BUDDY_TIER_UPGRADES, HOLE_LEVELS, VANILLA_MAX_BUDDIES
+from ..locations import PROP_LOCATION_NAMES
 from ..prop_data import PROPS
 from ..options import RewindCheckCount
 from ..rules import economy_setup
@@ -43,10 +44,10 @@ class TestDefault(BerryBuryBerryTestBase):
 
     def test_no_own_fuel_refill_in_own_shop(self) -> None:
         fuel = self.world.create_item("Fuel Refill")
-        self.assertFalse(self.world.get_location("Shop Vacuum").item_rule(fuel))
+        self.assertFalse(self.world.get_location("Shop 1 Vacuum").item_rule(fuel))
         self.assertFalse(self.world.get_location("Shop 3 Vacuum").item_rule(fuel))
-        self.assertTrue(self.world.get_location("Shop Vacuum").item_rule(self.world.create_item("Daylight Bonus")))
-        self.assertTrue(self.world.get_location("Rock 6 (1)").item_rule(fuel))
+        self.assertTrue(self.world.get_location("Shop 1 Vacuum").item_rule(self.world.create_item("Daylight Bonus")))
+        self.assertTrue(self.world.get_location(PROP_LOCATION_NAMES["Rock 6 (1)"]).item_rule(fuel))
 
     def test_area_3_needs_both_abilities(self) -> None:
         self.collect(self.get_items_by_name("Progressive Sledgehammer")[:2])
@@ -68,9 +69,9 @@ class TestDefault(BerryBuryBerryTestBase):
     def test_every_prop_is_a_check(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
         self.assertEqual(len(PROPS), 1152)
-        missing = [p.name for p in PROPS if p.name not in names]
+        missing = [p.name for p in PROPS if PROP_LOCATION_NAMES[p.name] not in names]
         self.assertEqual(missing, ["Speech Bubble - Popgun Tutorial"])  # never a check
-        self.assertIn("Taxi", names)
+        self.assertIn("Taxi (Area 5)", names)
 
     def test_hole_items_in_pool(self) -> None:
         holes = [i for i in self.multiworld.itempool if i.name == "Progressive Hole Size"]
@@ -86,11 +87,11 @@ class TestDefault(BerryBuryBerryTestBase):
                                              "Progressive Golden Berry Chance", "Progressive Golden Berry Multiplier",
                                              "Progressive JUICED Multiplier", "Progressive Plant Upgrade", "Chainsaw", "Vacuum",
                                              "Progressive Buddy Tier", "Progressive Berry Growth"]))
-        self.assertFalse(self.can_reach_location("House (1)"))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES["House (1)"]))
         self.collect(self.get_items_by_name("Progressive Hole Size")[:7])  # level 8
-        self.assertFalse(self.can_reach_location("House (1)"))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES["House (1)"]))
         self.collect(self.get_items_by_name("Progressive Hole Size")[7:8])  # level 9 + the Fountain
-        self.assertTrue(self.can_reach_location("House (1)"))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES["House (1)"]))
 
     def test_price_gates(self) -> None:
         gated = {"Progressive Sledgehammer", "Berry Blitz", "Berry Fountain"}
@@ -181,9 +182,9 @@ class TestHoleDirect(BerryBuryBerryTestBase):
                               "Progressive Hole Movement Range", "Progressive Day Length"])
         self.collect_by_name(["Berry Blitz"])  # Area 3 needs both abilities; the Fountain is left out on purpose
         self.collect(self.get_items_by_name("Progressive Hole Size")[:13])  # level 14
-        self.assertFalse(self.can_reach_location("House (1)"))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES["House (1)"]))
         self.collect_by_name(["Berry Fountain"])
-        self.assertTrue(self.can_reach_location("House (1)"))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES["House (1)"]))
 
 
 class TestPropAccess(BerryBuryBerryTestBase):
@@ -192,9 +193,9 @@ class TestPropAccess(BerryBuryBerryTestBase):
     def test_props_need_movable_hole(self) -> None:
         # Wheel Barrow / Rock etc. in Zone 1 fit a level-1 hole, but the hole still has to travel to them.
         small = next(p for p in PROPS if p.zone == 1 and p.hole == 1 and not p.name.startswith("Speech"))
-        self.assertFalse(self.can_reach_location(small.name))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES[small.name]))
         self.collect_by_name(["Movable Hole", "Progressive Hole Movement Range"])
-        self.assertTrue(self.can_reach_location(small.name))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES[small.name]))
 
     def test_speech_bubbles_are_carried(self) -> None:
         # No Movable Hole needed, but the starting hole is too small (level 3 needed).
@@ -212,10 +213,10 @@ class TestFarPropsNeedMovement(BerryBuryBerryTestBase):
     def test_zone_5_prop_needs_speed_day_or_range(self) -> None:
         far = max((p for p in PROPS if p.zone == 5 and p.hole == 1 and p.name != "Taxi"), key=lambda p: p.distance)
         self.collect_by_name(["Progressive Sledgehammer", "Movable Hole", "Berry Blitz", "Berry Fountain"])
-        self.assertFalse(self.can_reach_location(far.name))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES[far.name]))
         self.collect_by_name(["Progressive Hole Movement Speed", "Progressive Day Length",
                               "Progressive Hole Movement Range"])
-        self.assertTrue(self.can_reach_location(far.name))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES[far.name]))
 
 
 class TestHammerGatesZones(BerryBuryBerryTestBase):
@@ -301,7 +302,7 @@ class TestShopPagesDefault(BerryBuryBerryTestBase):
 
     def test_page_2_needs_rewind(self) -> None:
         # Cheap on page 1; page 2 needs the 1st Rewind ($2,500 with 5 pages).
-        self.assertTrue(self.can_reach_location("Shop Vacuum"))
+        self.assertTrue(self.can_reach_location("Shop 1 Vacuum"))
         self.assertFalse(self.can_reach_location("Shop 2 Vacuum"))
         self.collect_by_name(["Vacuum", "Progressive Berry Buddy", "Progressive Berry Growth", "Star Wand",
                               "Star Orb Generator", "Progressive Buddy Tier"])
@@ -347,7 +348,7 @@ class TestNoWalls(BerryBuryBerryTestBase):
         self.assertNotIn("Progressive Sledgehammer", {i.name for i in self.multiworld.itempool})
 
     def test_hammer_shop_slots_stay(self) -> None:
-        self.assertIn("Shop Sledgehammer 4", {loc.name for loc in self.multiworld.get_locations(self.player)})
+        self.assertIn("Shop 1 Sledgehammer 4", {loc.name for loc in self.multiworld.get_locations(self.player)})
 
     def test_no_wall_checks(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
@@ -385,7 +386,7 @@ class TestNGPlusModifiersStartWith(BerryBuryBerryTestBase):
         self.assertNotIn("Progressive Day Length", names)
         self.assertNotIn("Progressive Hole Movement Range", names)
         self.assertNotIn("Progressive Fast Ability Cooldowns", names)
-        self.assertIn("Shop Day Length 8", {loc.name for loc in self.multiworld.get_locations(self.player)})
+        self.assertIn("Shop 1 Day Length 8", {loc.name for loc in self.multiworld.get_locations(self.player)})
 
     def test_any_distance_at_base_speed(self) -> None:
         # Infinite day + infinite fuel: the farthest prop needs no Speed, Day Length or Range items.
@@ -503,20 +504,21 @@ class TestEarlyGame(BerryBuryBerryTestBase):
     def test_only_the_nearest_rocks_without_buddies(self) -> None:
         self.collect_by_name(["Movable Hole"])
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
-        reachable = {p.name for p in PROPS if p.name in names and self.can_reach_location(p.name)}
+        reachable = {p.name for p in PROPS
+                     if PROP_LOCATION_NAMES[p.name] in names and self.can_reach_location(PROP_LOCATION_NAMES[p.name])}
         self.assertEqual(reachable, set(self.NEAREST))
 
     def test_level_2_needs_a_buddy(self) -> None:
         # 10 berries in one day; the flower grows 9. Flamingo (56) needs level 2.
         self.collect_by_name(["Movable Hole", "Progressive Hole Movement Range", "Progressive Hole Size",
                               "Vacuum"])
-        self.assertFalse(self.can_reach_location("Flamingo (56)"))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES["Flamingo (56)"]))
         self.collect(self.get_items_by_name("Progressive Berry Buddy")[:1])
-        self.assertTrue(self.can_reach_location("Flamingo (56)"))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES["Flamingo (56)"]))
 
     def test_money_without_buddies(self) -> None:
-        self.assertTrue(self.can_reach_location("Shop Movable Hole"))  # $50
-        for name in ("100 Coins", "500 Coins", "Shop Berry Buddy 4", "Shop Hole Movement Range 2"):
+        self.assertTrue(self.can_reach_location("Shop 1 Movable Hole"))  # $50
+        for name in ("100 Coins", "500 Coins", "Shop 1 Berry Buddy 4", "Shop 1 Hole Movement Range 2"):
             self.assertFalse(self.can_reach_location(name), name)
         self.collect(self.get_items_by_name("Progressive Berry Buddy")[:1])
         self.assertFalse(self.can_reach_location("100 Coins"))  # Buddies barely help without the Vacuum
@@ -530,10 +532,10 @@ class TestEarlyGame(BerryBuryBerryTestBase):
         self.collect_by_name(["Movable Hole"])
         self.collect(self.get_items_by_name("Progressive Hole Movement Range")[:1])
         self.collect(self.get_items_by_name("Progressive Berry Buddy")[:3])
-        self.assertTrue(self.can_reach_location("Gnome 1 (1)"))
-        self.assertFalse(self.can_reach_location("Watering Can (1)"))  # 4.8 away
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES["Gnome 1 (1)"]))
+        self.assertFalse(self.can_reach_location(PROP_LOCATION_NAMES["Watering Can (1)"]))  # 4.8 away
         self.collect_by_name(["Vacuum"])
-        self.assertTrue(self.can_reach_location("Watering Can (1)"))
+        self.assertTrue(self.can_reach_location(PROP_LOCATION_NAMES["Watering Can (1)"]))
 
     def test_first_buddy_is_local_and_early(self) -> None:
         self.assertEqual(self.multiworld.local_early_items[self.player]["Progressive Berry Buddy"], 1)
@@ -623,14 +625,14 @@ class TestStarLocked(BerryBuryBerryTestBase):
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
         self.assertFalse([n for n in names if n.startswith("Berry Buddy ")])
         self.assertNotIn("Speech Bubble - Star Wand", names)
-        self.assertIn("Shop Star Wand", names)  # the slot stays a check
+        self.assertIn("Shop 1 Star Wand", names)  # the slot stays a check
 
     def test_movable_hole_on_10_coins(self) -> None:
         self.assertEqual(self.world.get_location("10 Coins").item.name, "Movable Hole")
 
     def test_slots_need_star_orbs(self) -> None:
         # Shop Vacuum ($25, free in Classic) is locked behind 48 Star Orbs at 5 pages.
-        self.assertFalse(self.can_reach_location("Shop Vacuum"))
+        self.assertFalse(self.can_reach_location("Shop 1 Vacuum"))
         costs = self.world.fill_slot_data()["shop_orb_costs"]
         self.assertEqual(len(costs), 5)
         self.assertEqual((costs[0][0], costs[3][0]), (1, 21))  # Berry Buddy 1 on Shop 1 and Shop 4
@@ -649,7 +651,7 @@ class TestStarLockedNoCheck(BerryBuryBerryTestBase):
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
         for n in ("15 Coins", "3,840 Coins", "10 Coins"):
             self.assertIn(n, names)
-        self.assertNotIn("Rock 6 (1)", names)
+        self.assertNotIn(PROP_LOCATION_NAMES["Rock 6 (1)"], names)
 
 
 class TestNoPropChecks(BerryBuryBerryTestBase):
@@ -660,7 +662,7 @@ class TestNoPropChecks(BerryBuryBerryTestBase):
 
     def test_no_props(self) -> None:
         names = {loc.name for loc in self.multiworld.get_locations(self.player)}
-        self.assertFalse([p.name for p in PROPS if p.name in names])
+        self.assertFalse([p.name for p in PROPS if PROP_LOCATION_NAMES[p.name] in names])
         self.assertIn("Black Star - Taxi Puzzle", names)
         self.assertNotIn("15 Coins", names)  # only with the Star Locked shop
 

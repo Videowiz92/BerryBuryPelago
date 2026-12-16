@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from BaseClasses import Location
@@ -53,7 +54,36 @@ LOCATION_NAME_TO_ID.update({
     for t in range(1, BUDDY_TIER_UPGRADES + 1)
 })
 
-LOCATION_NAME_TO_ID.update({prop.name: 2000 + prop.index for prop in PROPS})
+def _prop_location_names() -> dict[str, str]:
+    """Internal prop name -> the location name players see in hints and item messages.
+
+    Copies of a prop are numbered per area, nearest to the hole's starting point first: 'Rock 3 (Area 1)'. A prop
+    with only one copy in its area gets no number: 'Taxi (Area 5)'. Rock and Gnome model variants count together.
+    Speech bubbles keep their own names (all are in Area 1 and carried to the hole).
+    """
+    names: dict[str, str] = {}
+    groups: dict[tuple[str, int], list] = {}
+    for prop in PROPS:
+        if prop.name.startswith("Speech Bubble - "):
+            names[prop.name] = re.sub(r" \(\d+\)$", "", prop.name)
+            continue
+        base = re.sub(r" \(\d+\)$", "", prop.name)
+        base = re.sub(r" #\d+$", "", base)
+        for family in ("Rock", "Gnome"):
+            if base.startswith(family + " "):
+                base = family
+        groups.setdefault((base, prop.zone), []).append(prop)
+    for (base, zone), props in groups.items():
+        props.sort(key=lambda p: (p.distance, p.index))
+        for n, prop in enumerate(props, 1):
+            names[prop.name] = f"{base} (Area {zone})" if len(props) == 1 else f"{base} {n} (Area {zone})"
+    assert len(set(names.values())) == len(PROPS), "prop location names must be unique"
+    return names
+
+
+PROP_LOCATION_NAMES = _prop_location_names()
+
+LOCATION_NAME_TO_ID.update({PROP_LOCATION_NAMES[prop.name]: 2000 + prop.index for prop in PROPS})
 LOCATION_NAME_TO_ID.update({
     shop_page_location_name(page, loc): shop_page_location_id(page, i)
     for page in range(2, MAX_SHOP_PAGES + 1)
@@ -61,12 +91,13 @@ LOCATION_NAME_TO_ID.update({
 })
 
 location_name_groups: dict[str, set[str]] = {
-    "Props": {prop.name for prop in PROPS},
-    "Gnomes": {prop.name for prop in PROPS if prop.gnome},
-    **{f"{ZONES[z - 1]} Props": {prop.name for prop in PROPS if prop.zone == z} for z in range(1, len(ZONES) + 1)},
-    "Shop": set(_shop_names),
+    "Props": set(PROP_LOCATION_NAMES.values()),
+    "Gnomes": {PROP_LOCATION_NAMES[prop.name] for prop in PROPS if prop.gnome},
+    **{f"{ZONES[z - 1]} Props": {PROP_LOCATION_NAMES[prop.name] for prop in PROPS if prop.zone == z}
+       for z in range(1, len(ZONES) + 1)},
+    "Shop": {shop_page_location_name(page, loc) for page in range(1, MAX_SHOP_PAGES + 1) for loc in SHOP_LOCATION_NAMES},
     **{f"Shop {page}": {shop_page_location_name(page, loc) for loc in SHOP_LOCATION_NAMES}
-       for page in range(2, MAX_SHOP_PAGES + 1)},
+       for page in range(1, MAX_SHOP_PAGES + 1)},
     "Rewinds": {rewind_location_name(n) for n in range(1, MAX_REWINDS + 1)},
     "Black Stars": set(BLACK_STARS),
     "Endings": {ending_location_name(e) for e in ENDINGS},
@@ -93,7 +124,7 @@ def coin_milestones(world: BerryBuryBerryWorld) -> tuple[int, ...]:
 
 
 def prop_check_names(world: BerryBuryBerryWorld) -> list[str]:
-    """The props that are checks with this player's options."""
+    """The location names of the props that are checks with this player's options."""
     options = world.options
     if options.prop_star_orbs == options.prop_star_orbs.option_no_check:
         return []
@@ -102,7 +133,7 @@ def prop_check_names(world: BerryBuryBerryWorld) -> list[str]:
         skip |= set(NO_WALLS_REMOVED_PROPS)
     if options.shop_style == options.shop_style.option_star_locked:
         skip |= set(STAR_LOCKED_REMOVED_PROPS)
-    return [prop.name for prop in PROPS if prop.name not in skip]
+    return [PROP_LOCATION_NAMES[prop.name] for prop in PROPS if prop.name not in skip]
 
 GOAL_ENDING = {1: "Happiness", 2: "Chainsaw", 3: "Gnome", 4: "Belladonna Buddy"}
 """Goal option value -> the ending that IS the goal (so it isn't also a check)."""

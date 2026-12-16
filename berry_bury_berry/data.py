@@ -27,7 +27,7 @@ def _tiers(base: str, prices: tuple[int, ...]) -> tuple[str, ...]:
 
 
 def _shop(item: str, base: str, *prices: int) -> ShopUpgrade:
-    return ShopUpgrade(item, _tiers(f"Shop {base}", prices), prices)
+    return ShopUpgrade(item, _tiers(f"Shop 1 {base}", prices), prices)
 
 
 # Order matters: it decides location IDs 1..87. Append only.
@@ -58,7 +58,7 @@ SHOP_UPGRADES: tuple[ShopUpgrade, ...] = (
           1_500, 15_000, 250_000, 1_000_000, 48_000_000),
     _shop("Progressive Berry Blitz Bonus Growth", "Berry Blitz Bonus Growth",
           2_500, 100_000, 1_000_000, 50_000_000),
-    ShopUpgrade("Progressive Plant Upgrade", ("Shop Flower to Bush", "Shop Bush to Tree"), (50_000, 1_500_000)),
+    ShopUpgrade("Progressive Plant Upgrade", ("Shop 1 Flower to Bush", "Shop 1 Bush to Tree"), (50_000, 1_500_000)),
     _shop("Bibble", "Bibble", 20_000),
     _shop("Auto Star Orb Popper", "Auto Star Orb Popper", 90_000),
     _shop("Star Orb Generator", "Star Orb Generator", 10),
@@ -115,8 +115,8 @@ def shop_orb_cost(price: int, page: int, pages: int) -> int:
 
 
 def shop_page_location_name(page: int, shop_location: str) -> str:
-    """'Shop Berry Buddy 1' on page 2 -> 'Shop 2 Berry Buddy 1'. Page 1 keeps the plain name."""
-    return shop_location if page == 1 else shop_location.replace("Shop ", f"Shop {page} ", 1)
+    """'Shop 1 Berry Buddy 1' on page 2 -> 'Shop 2 Berry Buddy 1'."""
+    return shop_location.replace("Shop 1 ", f"Shop {page} ", 1)
 
 
 def shop_page_location_id(page: int, index: int) -> int:
